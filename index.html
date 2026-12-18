@@ -119,14 +119,13 @@ summary{cursor:pointer;color:var(--mute);min-height:32px}
       <button class="b" id="dl" type="button">Unduh Word</button>
       <button class="b" id="save" type="button">Simpan</button>
     </div>
-    <div id="mom"><p class="empty">MoM tampil di sini: ringkasan, poin diskusi, keputusan, dan action item dengan PIC dan tenggat.</p></div>
+    <div id="mom"><p class="empty">Ingin MoM tersimpan di riwayat atau diunduh sebagai Word? Salin hasil dari claude.ai, tekan Edit di sini, hapus teks ini, tempel, lalu tekan Selesai edit.</p></div>
+    <p class="hint" id="howto">Tekan <b>Buat MoM</b>: transkrip disalin dan claude.ai terbuka di tab baru. Di sana tekan <b>Ctrl+V</b> lalu <b>Enter</b>. Ini memakai langganan Claude Pro Anda, tanpa biaya tambahan.</p>
     <details id="keyBox">
-      <summary>Pengaturan Claude API (sekali saja)</summary>
+      <summary>Opsional: API key (tidak perlu untuk pengguna Claude Pro)</summary>
       <div style="display:grid;gap:8px;margin-top:8px">
+        <p class="hint">Langganan Claude Pro tidak bisa dipakai lewat API. Isi ini hanya jika Anda punya akun API terpisah dan ingin MoM langsung muncul di halaman ini. Kosongkan untuk memakai claude.ai.</p>
         <label>API key Anthropic<input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
-        <p class="hint">Buat key di console.anthropic.com → API Keys. Key hanya disimpan di browser komputer ini dan dikirim langsung ke Anthropic. Biaya per MoM sekitar Rp1.000–5.000 tergantung panjang meeting.</p>
-        <p class="hint">Tanpa API key: tekan <b>Salin prompt</b>, lalu tempel di claude.ai.</p>
-        <div class="bar"><button class="b" id="copyPrompt" type="button">Salin prompt untuk claude.ai</button></div>
       </div>
     </details>
   </section>
@@ -159,7 +158,6 @@ if(d0.lang)$('lang').value=d0.lang;if(d0.style)$('style').value=d0.style;
 T.value=d0.t||'';elapsed=d0.elapsed||0;curId=d0.id||null;momData=d0.mom||null;
 $('timer').textContent=fmt(elapsed);if(momData?.html)mom.innerHTML=momData.html;
 $('apiKey').value=store.get('mom.key','');
-if(!$('apiKey').value)$('keyBox').open=true;
 $('apiKey').addEventListener('change',()=>store.set('mom.key',$('apiKey').value.trim()));
 function wc(){const v=T.value.trim();$('wc').textContent=(v?v.split(/\s+/).length:0)+' kata';draftSave()}
 wc();
@@ -274,10 +272,15 @@ ${m.isu_terbuka?.length?`<h3>${l.o}</h3>${ul(m.isu_terbuka)}`:''}`;
 }
 let Anthropic=null;
 $('gen').addEventListener('click',async()=>{
-  const key=$('apiKey').value.trim();
-  if(!key){$('keyBox').open=true;toast('Isi API key dulu, atau pakai Salin prompt');return}
-  store.set('mom.key',key);
   if(T.value.trim().split(/\s+/).length<15){toast('Transkrip masih terlalu pendek');return}
+  const key=$('apiKey').value.trim();
+  store.set('mom.key',key);
+  if(!key){
+    try{await navigator.clipboard.writeText(chatPrompt())}catch{toast('Gagal menyalin, pakai Salin transkrip');return}
+    const w=window.open('https://claude.ai/new','_blank');
+    toast(w?'Disalin. Di tab claude.ai tekan Ctrl+V lalu Enter':'Disalin. Buka claude.ai lalu tekan Ctrl+V');
+    return;
+  }
   const b=$('gen');b.disabled=true;b.textContent='Menyusun…';
   mom.innerHTML='<pre>Claude sedang membaca transkrip…</pre>';
   try{
@@ -305,7 +308,7 @@ $('gen').addEventListener('click',async()=>{
 });
 $('edit').addEventListener('click',()=>{
   const on=mom.contentEditable!=='true';mom.contentEditable=on;$('edit').textContent=on?'Selesai edit':'Edit';
-  if(on)mom.focus();else if(momData){momData.html=mom.innerHTML;draftSave()}
+  if(on)mom.focus();else if(mom.textContent.trim()&&!mom.querySelector(".empty")){momData={...(momData||{}),html:mom.innerHTML};draftSave()}
 });
 function momText(){
   const c=mom.cloneNode(true);
@@ -318,7 +321,18 @@ function momText(){
 async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch{toast('Gagal menyalin')}}
 $('copyM').addEventListener('click',()=>momData?copy(momText(),'MoM disalin, siap ditempel ke email/WhatsApp'):toast('Belum ada MoM'));
 $('copyT').addEventListener('click',()=>T.value?copy(T.value,'Transkrip disalin'):toast('Transkrip kosong'));
-$('copyPrompt').addEventListener('click',()=>T.value.trim()?copy(prompt().replace('Balas HANYA JSON valid tanpa teks lain, dengan bentuk:','Tampilkan hasilnya sebagai MoM yang rapi dengan bagian berikut:'),'Prompt disalin. Tempel di claude.ai'):toast('Transkrip kosong'));
+function chatPrompt(){
+  return prompt().replace(/Balas HANYA JSON[\s\S]*?\n\nTranskrip:/,`Format keluaran (gunakan judul bagian persis seperti ini, siap disalin ke email/Word):
+1. Judul, tanggal, durasi, peserta
+2. Ringkasan (2-4 kalimat)
+3. Agenda
+4. Poin diskusi (dikelompokkan per topik)
+5. Keputusan
+6. Action item dalam tabel: No | Tugas | PIC | Tenggat
+7. Isu terbuka (jika ada)
+
+Transkrip:`);
+}
 $('dl').addEventListener('click',()=>{
   if(!momData){toast('Belum ada MoM');return}
   const name=($('title').value||'MoM').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'MoM';
