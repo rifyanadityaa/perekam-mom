@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perekam MoM Meeting</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1d1e21);--ink:light-dark(#111,#ececee);--mute:light-dark(#5b5e66,#9a9da5);--line:light-dark(#c9cbd0,#33353a);--acc:#ff4f00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:600;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0;font-weight:600}
+p{margin:0}
+.sub{color:var(--mute);max-width:70ch;margin-bottom:20px}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.deck{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.recorder{grid-column:1/-1;background:#111;color:#f2f2f2;border-color:#111;display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:24px}
+@media(max-width:600px){.recorder{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+#rec{width:120px;height:120px;border-radius:50%;border:6px solid #2b2b2e;background:var(--acc);color:#fff;font:600 16px Geist,sans-serif;cursor:pointer}
+#rec:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#rec.on{background:#fff;color:#111;animation:pulse 1.6s infinite}
+#rec:disabled{background:#3a3a3d;color:#888;cursor:not-allowed}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,79,0,.7)}70%{box-shadow:0 0 0 22px rgba(255,79,0,0)}100%{box-shadow:0 0 0 0 rgba(255,79,0,0)}}
+@media(prefers-reduced-motion:reduce){#rec.on{animation:none}}
+.readout{display:flex;flex-direction:column;gap:8px}
+#timer{font:500 clamp(40px,8vw,64px)/1 'Geist Mono',monospace}
+#status{color:#b9bbc1}
+#status b{color:var(--acc)}
+#partial{color:#ffb38f;min-height:1.5em;font-style:italic}
+.opts{display:flex;flex-wrap:wrap;gap:16px;color:#b9bbc1;font-size:14px}
+.opts label{flex-direction:row;align-items:center;color:#b9bbc1;gap:6px}
+.opts input{width:18px;height:18px}
+label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,textarea,select{font:16px/1.5 Geist,sans-serif;color:var(--ink);background:light-dark(#fff,#141517);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#transcript{min-height:360px;flex:1;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Geist,sans-serif;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.b:hover{border-color:var(--ink)}
+.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.b:disabled{opacity:.5;cursor:not-allowed}
+.hint{font-size:13px;color:var(--mute)}
+.count{font:13px 'Geist Mono',monospace;color:var(--mute);margin-left:auto}
+#mom{line-height:1.6;min-height:340px;overflow:auto}
+#mom h3{font-size:17px;margin:18px 0 6px}
+#mom h3:first-child{margin-top:0}
+#mom ul{margin:0;padding-left:20px}
+#mom table{width:100%;border-collapse:collapse;font-size:15px}
+#mom th,#mom td{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}
+#mom .empty,#mom pre{color:var(--mute);white-space:pre-wrap;font:14px/1.5 Geist,sans-serif}
+#mom[contenteditable=true]{outline:2px dashed var(--acc);outline-offset:6px}
+details{font-size:14px}
+summary{cursor:pointer;color:var(--mute);min-height:32px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.full{grid-column:1/-1}
+#hist{list-style:none;margin:0;padding:0}
+#hist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:6px 0}
+#hist li span{flex:1}
+#hist small{color:var(--mute)}
+#warn{background:#fff3cd;color:#5c4400;border-radius:8px;padding:12px 14px;display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Perekam MoM Meeting</h1>
+<p class="sub">Tekan Rekam saat meeting dimulai. Tidak ada batas durasi: rekaman terus berjalan sampai Anda menekan Stop. Ucapan langsung jadi teks Bahasa Indonesia, lalu Claude menyusun MoM.</p>
+<p id="warn"></p>
+
+<div class="deck">
+  <section class="recorder" aria-label="Perekam">
+    <button id="rec" type="button" aria-pressed="false">Rekam</button>
+    <div class="readout">
+      <div id="timer">00:00:00</div>
+      <p id="status">Siap. Tekan <b>Rekam</b> saat meeting dimulai.</p>
+      <p id="partial" aria-live="polite"></p>
+      <div class="opts">
+        <label><input type="checkbox" id="keepAudio" checked> Simpan juga file audio</label>
+        <label><input type="checkbox" id="stamps" checked> Tandai waktu tiap 2 menit</label>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Transkrip">
+    <div class="row">
+      <label>Judul meeting<input id="title" placeholder="mis. Weekly sync tim produk"></label>
+      <label>Tanggal<input id="date" type="date"></label>
+    </div>
+    <div class="row">
+      <label>Peserta<input id="people" placeholder="Andi, Sari, Budi"></label>
+      <label>Bahasa bicara<select id="lang"><option value="id-ID">Bahasa Indonesia</option><option value="en-US">English</option></select></label>
+    </div>
+    <div class="bar"><h2>Transkrip</h2><span class="count" id="wc">0 kata</span></div>
+    <textarea id="transcript" placeholder="Transkrip muncul di sini selama merekam. Bisa dikoreksi, atau tempel transkrip dari Zoom/Teams/Meet."></textarea>
+    <div class="bar">
+      <button class="b" id="clearT" type="button">Meeting baru</button>
+      <button class="b" id="copyT" type="button">Salin transkrip</button>
+      <a class="b" id="audioLink" hidden>Unduh audio</a>
+    </div>
+  </section>
+
+  <section aria-label="Minutes of Meeting">
+    <div class="bar">
+      <h2>Minutes of Meeting</h2>
+      <select id="style" aria-label="Gaya MoM" style="width:auto;margin-left:auto">
+        <option value="formal">Formal kantor</option>
+        <option value="ringkas">Ringkas</option>
+        <option value="en">English MoM</option>
+      </select>
+    </div>
+    <div class="bar">
+      <button class="b p" id="gen" type="button">Buat MoM</button>
+      <button class="b" id="edit" type="button">Edit</button>
+      <button class="b" id="copyM" type="button">Salin MoM</button>
+      <button class="b" id="dl" type="button">Unduh Word</button>
+      <button class="b" id="save" type="button">Simpan</button>
+    </div>
+    <div id="mom"><p class="empty">MoM tampil di sini: ringkasan, poin diskusi, keputusan, dan action item dengan PIC dan tenggat.</p></div>
+    <details id="keyBox">
+      <summary>Pengaturan Claude API (sekali saja)</summary>
+      <div style="display:grid;gap:8px;margin-top:8px">
+        <label>API key Anthropic<input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+        <p class="hint">Buat key di console.anthropic.com → API Keys. Key hanya disimpan di browser komputer ini dan dikirim langsung ke Anthropic. Biaya per MoM sekitar Rp1.000–5.000 tergantung panjang meeting.</p>
+        <p class="hint">Tanpa API key: tekan <b>Salin prompt</b>, lalu tempel di claude.ai.</p>
+        <div class="bar"><button class="b" id="copyPrompt" type="button">Salin prompt untuk claude.ai</button></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="full" aria-label="Riwayat">
+    <h2>Riwayat meeting</h2>
+    <p class="hint">Tersimpan di Chrome komputer ini.</p>
+    <ul id="hist"></ul>
+  </section>
+</div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const store={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const fmt=s=>[s/3600|0,(s/60|0)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
+const T=$('transcript'),mom=$('mom'),rec=$('rec');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2500)}
+function setStatus(h){$('status').innerHTML=h}
+
+// ---------- draft
+let momData=null,elapsed=0,curId=null;
+function draftSave(){store.set('mom.draft',{title:$('title').value,date:$('date').value,people:$('people').value,lang:$('lang').value,style:$('style').value,t:T.value,mom:momData,elapsed,id:curId})}
+const d0=store.get('mom.draft',{});
+$('title').value=d0.title||'';$('date').value=d0.date||today();$('people').value=d0.people||'';
+if(d0.lang)$('lang').value=d0.lang;if(d0.style)$('style').value=d0.style;
+T.value=d0.t||'';elapsed=d0.elapsed||0;curId=d0.id||null;momData=d0.mom||null;
+$('timer').textContent=fmt(elapsed);if(momData?.html)mom.innerHTML=momData.html;
+$('apiKey').value=store.get('mom.key','');
+if(!$('apiKey').value)$('keyBox').open=true;
+$('apiKey').addEventListener('change',()=>store.set('mom.key',$('apiKey').value.trim()));
+function wc(){const v=T.value.trim();$('wc').textContent=(v?v.split(/\s+/).length:0)+' kata';draftSave()}
+wc();
+for(const id of['title','date','people','lang','style'])$(id).addEventListener('input',draftSave);
+T.addEventListener('input',wc);
+
+// ---------- speech recognition (no time limit: auto-restart)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let sr=null,want=false,running=false,tick=null,stamp=0,lastMark=-1,backoff=300,wake=null,mr=null,chunks=[];
+if(!SR){rec.disabled=true;$('warn').style.display='block';$('warn').textContent='Browser ini tidak mendukung pengenalan suara. Buka file ini di Google Chrome atau Microsoft Edge versi terbaru.'}
+
+function append(text){
+  text=text.trim();if(!text)return;
+  let pre='';
+  if($('stamps').checked){const m=Math.floor(elapsed/120);if(m!==lastMark){lastMark=m;pre=(T.value.trim()?'\n\n':'')+'['+fmt(elapsed)+'] '}}
+  if(!pre&&T.value&&!/\s$/.test(T.value))pre=' ';
+  T.value+=pre+text.charAt(0).toUpperCase()+text.slice(1);
+  if(document.activeElement!==T)T.scrollTop=T.scrollHeight;
+  wc();
+}
+function makeSR(){
+  const r=new SR();
+  r.lang=$('lang').value;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  r.onstart=()=>{running=true;backoff=300};
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i];
+      if(res.isFinal)append(res[0].transcript);else interim+=res[0].transcript;
+    }
+    $('partial').textContent=interim;
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;setStatus('Akses mikrofon ditolak. Klik ikon gembok/kamera di address bar Chrome → izinkan Mikrofon, lalu tekan Rekam lagi.')}
+    else if(e.error==='network'){backoff=Math.min(backoff*2,8000);setStatus('<b>●</b> Koneksi internet terputus, mencoba menyambung lagi…')}
+    else if(e.error==='audio-capture'){want=false;setStatus('Mikrofon tidak ditemukan. Periksa mikrofon laptop atau headset.')}
+  };
+  r.onend=()=>{
+    running=false;$('partial').textContent='';
+    if(want)setTimeout(()=>{if(want)try{sr=makeSR();sr.start()}catch{}},backoff);
+    else finish();
+  };
+  return r;
+}
+async function startAudio(){
+  if(!$('keepAudio').checked)return;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    chunks=[];mr=new MediaRecorder(s,{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':''});
+    mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:'audio/webm'});const a=$('audioLink');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(blob);a.download=`Rekaman_${$('date').value||today()}_${($('title').value||'meeting').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')}.webm`;a.hidden=false;a.textContent=`Unduh audio (${(blob.size/1048576).toFixed(1)} MB)`};
+    mr.start(10000);
+  }catch{mr=null}
+}
+function startTimer(){stamp=Date.now()-elapsed*1000;clearInterval(tick);tick=setInterval(()=>{elapsed=Math.floor((Date.now()-stamp)/1000);$('timer').textContent=fmt(elapsed);if(elapsed%15===0)draftSave()},500)}
+function finish(){
+  clearInterval(tick);rec.classList.remove('on');rec.textContent='Rekam';rec.setAttribute('aria-pressed','false');
+  if(mr&&mr.state!=='inactive')mr.stop();mr=null;
+  wake?.release?.().catch(()=>{});wake=null;
+  draftSave();setStatus('Rekaman selesai. Periksa transkrip, lalu tekan <b>Buat MoM</b>.');
+}
+rec.addEventListener('click',async()=>{
+  if(want){want=false;setStatus('Menghentikan…');try{sr.stop()}catch{finish()}return}
+  want=true;rec.classList.add('on');rec.textContent='Stop';rec.setAttribute('aria-pressed','true');
+  lastMark=-1;startTimer();
+  setStatus('<b>●</b> Merekam. Biarkan tab ini terbuka; boleh pindah ke aplikasi meeting.');
+  try{sr=makeSR();sr.start()}catch{}
+  startAudio();
+  try{wake=await navigator.wakeLock?.request('screen')}catch{}
+});
+document.addEventListener('visibilitychange',async()=>{if(want&&document.visibilityState==='visible'&&!wake)try{wake=await navigator.wakeLock?.request('screen')}catch{}});
+addEventListener('beforeunload',e=>{if(want){e.preventDefault();e.returnValue=''}});
+
+// ---------- MoM
+const STYLE={formal:'Tulis dalam Bahasa Indonesia baku yang profesional, gaya notulen kantor.',ringkas:'Tulis dalam Bahasa Indonesia, sangat ringkas: tiap poin maksimal satu kalimat pendek.',en:'Write everything in professional English, translating from the Indonesian transcript.'};
+function prompt(){
+  return `Anda adalah notulis rapat yang andal. Dari transkrip rapat berikut (hasil speech-to-text: mungkin ada salah dengar, kata terpotong, campuran Bahasa Indonesia dan Inggris, tanpa nama pembicara; tanda [jj:mm:dd] adalah penanda waktu), susun Minutes of Meeting.
+
+${STYLE[$('style').value]}
+
+Aturan:
+- Hanya gunakan informasi dari transkrip. Jangan mengarang nama, angka, atau tanggal.
+- Perbaiki istilah yang jelas salah dengar sesuai konteks.
+- PIC diisi nama orang jika disebut; jika tidak jelas isi "-". Tenggat diisi jika disebut; jika tidak isi "-".
+- Jika judul kosong, buat judul singkat dari isi rapat.
+
+Info rapat:
+Judul: ${$('title').value||'(kosong)'}
+Tanggal: ${$('date').value||'-'}
+Peserta: ${$('people').value||'(tidak disebut)'}
+Durasi: ${fmt(elapsed)}
+
+Balas HANYA JSON valid tanpa teks lain, dengan bentuk:
+{"judul":string,"ringkasan":string,"agenda":[string],"diskusi":[{"topik":string,"poin":[string]}],"keputusan":[string],"action":[{"tugas":string,"pic":string,"tenggat":string}],"isu_terbuka":[string]}
+
+Transkrip:
+"""
+${T.value.trim()}
+"""`;
+}
+const L=()=>$('style').value==='en'?{s:'Summary',a:'Agenda',d:'Discussion',k:'Decisions',x:'Action items',t:'Task',p:'Owner',g:'Due',o:'Open issues',m:'Date',pe:'Attendees',du:'Duration'}:{s:'Ringkasan',a:'Agenda',d:'Poin diskusi',k:'Keputusan',x:'Action item',t:'Tugas',p:'PIC',g:'Tenggat',o:'Isu terbuka',m:'Tanggal',pe:'Peserta',du:'Durasi'};
+function momHTML(m,l){
+  const ul=a=>a?.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p>-</p>';
+  return `<h3>${esc(m.judul)}</h3>
+<p><b>${l.m}:</b> ${esc($('date').value||'-')} &nbsp; <b>${l.du}:</b> ${fmt(elapsed)}<br><b>${l.pe}:</b> ${esc($('people').value||'-')}</p>
+<h3>${l.s}</h3><p>${esc(m.ringkasan)}</p>
+${m.agenda?.length?`<h3>${l.a}</h3>${ul(m.agenda)}`:''}
+<h3>${l.d}</h3>${(m.diskusi||[]).map(d=>`<p><b>${esc(d.topik)}</b></p>${ul(d.poin)}`).join('')||'<p>-</p>'}
+<h3>${l.k}</h3>${ul(m.keputusan)}
+<h3>${l.x}</h3>${m.action?.length?`<table><thead><tr><th>No</th><th>${l.t}</th><th>${l.p}</th><th>${l.g}</th></tr></thead><tbody>${m.action.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.tugas)}</td><td>${esc(a.pic)}</td><td>${esc(a.tenggat)}</td></tr>`).join('')}</tbody></table>`:'<p>-</p>'}
+${m.isu_terbuka?.length?`<h3>${l.o}</h3>${ul(m.isu_terbuka)}`:''}`;
+}
+let Anthropic=null;
+$('gen').addEventListener('click',async()=>{
+  const key=$('apiKey').value.trim();
+  if(!key){$('keyBox').open=true;toast('Isi API key dulu, atau pakai Salin prompt');return}
+  store.set('mom.key',key);
+  if(T.value.trim().split(/\s+/).length<15){toast('Transkrip masih terlalu pendek');return}
+  const b=$('gen');b.disabled=true;b.textContent='Menyusun…';
+  mom.innerHTML='<pre>Claude sedang membaca transkrip…</pre>';
+  try{
+    if(!Anthropic)Anthropic=(await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk/+esm')).default;
+    const client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true});
+    const stream=client.beta.messages.stream({
+      model:'claude-opus-5-5',max_tokens:16000,
+      thinking:{type:'adaptive'},output_config:{effort:'medium'},
+      betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+      messages:[{role:'user',content:prompt()}]
+    });
+    let n=0;stream.on('text',d=>{n+=d.length;mom.querySelector('pre').textContent=`Menulis MoM… ${n} karakter`});
+    const msg=await stream.finalMessage();
+    if(msg.stop_reason==='refusal')throw new Error('Permintaan ditolak oleh Claude.');
+    const txt=msg.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+    const m=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+    if(!$('title').value&&m.judul)$('title').value=m.judul;
+    momData={json:m,html:momHTML(m,L())};mom.innerHTML=momData.html;draftSave();
+    toast('MoM selesai. Periksa nama, angka dan tenggat.');
+  }catch(e){
+    const s=e?.status;
+    mom.innerHTML='<pre></pre>';
+    mom.querySelector('pre').textContent=s===401?'API key tidak valid. Periksa lagi di Pengaturan Claude API.':s===429?'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.':/credit/i.test(e?.message||'')?'Saldo API habis. Isi saldo di console.anthropic.com → Billing.':'Gagal menyusun MoM: '+(e?.message||e);
+  }finally{b.disabled=false;b.textContent='Buat MoM'}
+});
+$('edit').addEventListener('click',()=>{
+  const on=mom.contentEditable!=='true';mom.contentEditable=on;$('edit').textContent=on?'Selesai edit':'Edit';
+  if(on)mom.focus();else if(momData){momData.html=mom.innerHTML;draftSave()}
+});
+function momText(){
+  const c=mom.cloneNode(true);
+  c.querySelectorAll('h3').forEach(h=>h.replaceWith('\n*'+h.textContent+'*\n'));
+  c.querySelectorAll('li').forEach(li=>{li.prepend('• ');li.append('\n')});
+  c.querySelectorAll('tr').forEach(tr=>tr.replaceWith([...tr.cells].map(x=>x.textContent).join(' | ')+'\n'));
+  c.querySelectorAll('p').forEach(p=>p.append('\n'));c.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));
+  return c.textContent.replace(/\n{3,}/g,'\n\n').trim();
+}
+async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch{toast('Gagal menyalin')}}
+$('copyM').addEventListener('click',()=>momData?copy(momText(),'MoM disalin, siap ditempel ke email/WhatsApp'):toast('Belum ada MoM'));
+$('copyT').addEventListener('click',()=>T.value?copy(T.value,'Transkrip disalin'):toast('Transkrip kosong'));
+$('copyPrompt').addEventListener('click',()=>T.value.trim()?copy(prompt().replace('Balas HANYA JSON valid tanpa teks lain, dengan bentuk:','Tampilkan hasilnya sebagai MoM yang rapi dengan bagian berikut:'),'Prompt disalin. Tempel di claude.ai'):toast('Transkrip kosong'));
+$('dl').addEventListener('click',()=>{
+  if(!momData){toast('Belum ada MoM');return}
+  const name=($('title').value||'MoM').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'MoM';
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}h3{color:#c23c00}</style></head><body>${mom.innerHTML}<br style="page-break-before:always"><h3>Lampiran: Transkrip</h3><p>${esc(T.value).replace(/\n/g,'<br>')}</p></body></html>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download=`MoM_${$('date').value||today()}_${name}.doc`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+});
+$('clearT').addEventListener('click',()=>{
+  if(want){toast('Hentikan rekaman dulu');return}
+  const b=$('clearT');
+  if(b.dataset.ask!=='1'&&(T.value||momData)){b.dataset.ask='1';b.textContent='Yakin? Klik lagi';setTimeout(()=>{b.dataset.ask='';b.textContent='Meeting baru'},3000);return}
+  b.dataset.ask='';b.textContent='Meeting baru';
+  T.value='';momData=null;elapsed=0;curId=null;$('timer').textContent=fmt(0);$('audioLink').hidden=true;
+  mom.innerHTML='<p class="empty">MoM tampil di sini.</p>';$('title').value='';$('people').value='';$('date').value=today();wc();
+});
+
+// ---------- history
+const hist=()=>store.get('mom.hist',[]);
+function drawHist(){const h=hist();$('hist').innerHTML=h.length?h.map(x=>`<li><span>${esc(x.title||'Tanpa judul')} <small>· ${esc(x.date)} · ${fmt(x.elapsed||0)}</small></span><button class="b" data-o="${esc(x.id)}" type="button">Buka</button><button class="b" data-d="${esc(x.id)}" type="button">Hapus</button></li>`).join(''):'<li><small>Belum ada meeting tersimpan.</small></li>'}
+$('save').addEventListener('click',()=>{
+  if(!T.value.trim()){toast('Transkrip kosong');return}
+  if(!curId)curId=String(Date.now());
+  if(momData&&mom.contentEditable!=='true')momData.html=mom.innerHTML;
+  const h=hist().filter(x=>x.id!==curId);
+  h.unshift({id:curId,title:$('title').value,date:$('date').value,people:$('people').value,t:T.value,mom:momData,elapsed});
+  store.set('mom.hist',h.slice(0,100));drawHist();draftSave();toast('Tersimpan di riwayat');
+});
+$('hist').addEventListener('click',e=>{
+  const o=e.target.dataset.o,d=e.target.dataset.d;
+  if(o){if(want){toast('Hentikan rekaman dulu');return}const x=hist().find(y=>y.id===o);if(!x)return;curId=x.id;$('title').value=x.title||'';$('date').value=x.date||today();$('people').value=x.people||'';T.value=x.t||'';elapsed=x.elapsed||0;$('timer').textContent=fmt(elapsed);momData=x.mom||null;mom.innerHTML=momData?.html||'<p class="empty">Belum ada MoM untuk meeting ini.</p>';wc();scrollTo({top:0,behavior:'smooth'})}
+  if(d){store.set('mom.hist',hist().filter(y=>y.id!==d));drawHist()}
+});
+drawHist();
+</script>
+</body>
+</html>
